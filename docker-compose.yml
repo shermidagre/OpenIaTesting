@@ -1,0 +1,106 @@
+networks:
+  samuel-ai-network:
+    driver: bridge
+
+volumes:
+  chroma_data:
+  mongo_chats:
+  portainer_data:
+  node_modules_fe:
+
+services:
+  # --- INFRAESTRUCTURA DE GESTIÓN ---
+  portainer:
+    image: portainer/portainer-ce:latest
+    container_name: samuel-admin-panel
+    restart: always
+    ports:
+      - "9443:9443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - portainer_data:/data
+    networks:
+      - samuel-ai-network
+
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: samuel-homepage
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./homepage_config:/app/config
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - samuel-ai-network
+
+  # --- BASES DE DATOS ---
+  chromadb:
+    image: chromadb/chroma:0.5.3
+    container_name: samuel-chroma
+    restart: always
+    networks:
+      - samuel-ai-network
+    volumes:
+      - chroma_data:/chroma/chroma
+    ports:
+      - "8000:8000"
+    environment:
+      - IS_PERSISTENT=TRUE
+
+  mongodb:
+    image: mongo:latest
+    container_name: samuel-mongodb
+    restart: always
+    networks:
+      - samuel-ai-network
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=${MONGO_USER:-admin}
+      - MONGO_INITDB_ROOT_PASSWORD=${MONGO_PASS:-secret}
+    volumes:
+      - mongo_chats:/data/db
+
+  # --- MICROSERVICIOS IA ---
+  backend-ingestor:
+    build: ./backend-ingestor
+    container_name: samuel-ingestor
+    restart: on-failure
+    networks:
+      - samuel-ai-network
+    depends_on:
+      - chromadb
+    environment:
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+
+  backend-orchestrator:
+    build: ./backend-orchestrator
+    container_name: samuel-orchestrator
+    restart: always
+    networks:
+      - samuel-ai-network
+    depends_on:
+      - chromadb
+      - mongodb
+    env_file: .env
+    environment:
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - MONGO_URI=mongodb://${MONGO_USER:-admin}:${MONGO_PASS:-secret}@samuel-mongodb:27017
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+    ports:
+      - "8002:8002"
+
+  frontend:
+    build: ./frontend
+    container_name: samuel-frontend
+    networks:
+      - samuel-ai-network
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - node_modules_fe:/app/node_modules
+    depends_on:
+      - backend-orchestrator

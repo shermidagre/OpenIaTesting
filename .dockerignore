@@ -1,0 +1,37 @@
+# --- GIT ---
+.git
+.gitignore
+
+# --- DOCUMENTACIÓN Y PLANES ---
+# No son necesarios dentro del contenedor de ejecución
+Documentation/
+pitchElevator/
+plan/
+*.md
+
+# --- PYTHON ---
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+**/.venv
+**/venv
+.pytest_cache
+.mypy_cache
+
+# --- NODE / FRONTEND ---
+**/node_modules
+**/dist
+**/build
+frontend/src/  # (Opcional: Si solo copias el build, pero en desarrollo solemos copiar todo)
+
+# --- DATOS Y LOGS ---
+**/data/
+**/mongo_data/
+**/*.log
+
+# --- CONFIGURACIÓN SENSIBLE ---
+# Es mejor pasar los envs por docker-compose que meterlos en la imagen
+.env
+.env.example
+tokens/

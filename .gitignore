@@ -1,0 +1,40 @@
+# --- SEGURIDAD (CRÍTICO) ---
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# --- BASES DE DATOS (LOCAL) ---
+# Ignorar datos de ChromaDB y MongoDB para que el repo esté limpio
+backend-ingestor/data/
+backend-orchestrator/mongo_data/
+
+# --- PYTHON (Backend Ingestor & Orchestrator) ---
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+.env
+.pytest_cache/
+.mypy_cache/
+*.log
+
+# --- NODE / REACT (Frontend) ---
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.eslintcache
+frontend/npm-debug.log*
+
+# --- IDE / SYSTEM ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# --- TEMPORALES ---
+/tmp/
